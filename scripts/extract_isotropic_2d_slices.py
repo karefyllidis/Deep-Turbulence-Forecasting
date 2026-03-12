@@ -111,10 +111,13 @@ def main():
     parser = argparse.ArgumentParser(
         description="Extract 2D slices from isotropic turbulence HDF5 (e.g. from JHTDB cutout)."
     )
+    default_h5 = DATA_DIR / "raw" / "isotropic_cutout.h5"
     parser.add_argument(
         "h5_file",
         type=Path,
-        help="Path to HDF5 file (from JHTDB cutout with Nz=1 or similar).",
+        nargs="?",
+        default=default_h5,
+        help=f"Path to HDF5 file (default: {default_h5}).",
     )
     parser.add_argument(
         "--out-dir",

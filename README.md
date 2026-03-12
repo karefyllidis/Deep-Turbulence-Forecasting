@@ -39,6 +39,11 @@ turbulence-deep-forcasting/
 └── private/             # Not in git — .env (JHTDB_TOKEN), etc.
 ```
 
+## Steps (outside Jupyter)
+1. `python scripts/download_jhtdb_cutout.py`
+2. `python scripts/extract_isotropic_2d_slices.py`
+3. `python scripts/visualise_2d_slices.py`
+
 ## Layout
 
 | Path | Purpose |
@@ -55,6 +60,7 @@ turbulence-deep-forcasting/
 |--------|--------|
 | `download_jhtdb_cutout.py` | JHTDB data collection; reads `configs/data_collection_jhtdb.yaml` by default. `--help` for options. |
 | `extract_isotropic_2d_slices.py` | HDF5 → u.npy, v.npy, w.npy in a directory for `Turbulence2DSliceDataset`. |
+| `visualise_2d_slices.py` | Plot 2D slices from `data/raw/isotropic_2d`; `--data-dir`, `--time`, `--component`, `--save`. |
 | `train.py` | Train from `configs/config.yaml`; optional `--resume`. |
 | `evaluate.py` | Evaluate checkpoint; `--checkpoint` required. |
 

@@ -2,15 +2,15 @@
 # CLI args override these. Paths are relative to repo root.
 
 out: data/raw/isotropic_cutout.h5
-dataset: isotropic8192        # isotropic1024coarse | isotropic8192 | isotropic32768
+dataset: isotropic1024coarse        # isotropic1024coarse | isotropic8192 | isotropic32768
 variable: velocity
 
 t0: 0
-mt: 6                         # number of time steps (isotropic8192 has 6 snapshots)
+mt: 5                         # number of time steps
 
 x0: 0
 y0: 0
 z0: 0
-nx: 128
-ny: 128
+nx: 1024
+ny: 1024
 nz: 1                         # 1 = 2D slice (xy-plane)
