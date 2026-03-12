@@ -1,18 +1,9 @@
-# Config for turbulence deep forecasting
+# Training config — used by scripts/train.py
+# Sections: experiment, data, model, training
 
 experiment:
   name: default
   seed: 42
-
-# Synthetic 2D isotropic turbulence (TurboGenPY); script: scripts/generate_isotropic_turbulence.py
-turb_synthetic_params:
-  out_dir: data/raw/isotropic_2d
-  nx: 64
-  ny: 64
-  num_frames: 100
-  modes: 5000
-  spectrum: cbc  # cbc | vkp | kcm
-  seed: 42     # set to int for reproducibility
 
 data:
   path: data/

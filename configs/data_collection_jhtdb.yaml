@@ -1,0 +1,16 @@
+# Data collection (JHTDB) — used by scripts/download_jhtdb_cutout.py
+# CLI args override these. Paths are relative to repo root.
+
+out: data/raw/isotropic_cutout.h5
+dataset: isotropic8192        # isotropic1024coarse | isotropic8192 | isotropic32768
+variable: velocity
+
+t0: 0
+mt: 6                         # number of time steps (isotropic8192 has 6 snapshots)
+
+x0: 0
+y0: 0
+z0: 0
+nx: 128
+ny: 128
+nz: 1                         # 1 = 2D slice (xy-plane)

@@ -37,5 +37,9 @@ logs/*
 .env
 .env.local
 
-# Vendor (TurboGenPY clone)
+# Private (secrets, tokens, local config — never committed)
+private/*
+!private/.gitkeep
+
+# Vendor
 vendor/

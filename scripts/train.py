@@ -1,11 +1,18 @@
 #!/usr/bin/env python3
-"""Training script for turbulence forecasting models."""
+"""Train a turbulence forecasting model from config.
+
+Usage:
+  python scripts/train.py [--config configs/config.yaml] [--resume checkpoints/ckpt.pt]
+
+Options:
+  --config PATH  YAML with experiment, data, model, training (default: configs/config.yaml).
+  --resume PATH  Resume from checkpoint.
+"""
 
 import argparse
+import sys
 from pathlib import Path
 
-# Add project root for imports when run as script
-import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 

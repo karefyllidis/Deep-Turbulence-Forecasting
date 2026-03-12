@@ -1,72 +1,68 @@
 # Turbulence Deep Forecasting
 
-Deep learning models for **2D isotropic turbulence** forecasting (velocity fields, next-frame or multi-step). Built with **PyTorch**. Data is generated locally with [TurboGenPY](https://github.com/saadgroup/TurboGenPY) (synthetic) or from JHTDB (real DNS) later.
+PyTorch models for **2D isotropic turbulence** forecasting: predict future velocity fields (next-frame or multi-step) from sequences of 2D slices. Data comes from the **Johns Hopkins Turbulence Database (JHTDB)**; the repo includes scripts to download cutouts, extract slices, and load them for training.
+
+## Quick start
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+
+# JHTDB token in private/.env or .env as JHTDB_TOKEN=...
+python scripts/download_jhtdb_cutout.py
+python scripts/extract_isotropic_2d_slices.py data/raw/isotropic_cutout.h5 --out-dir data/raw/isotropic_2d
+
+python scripts/train.py --config configs/config.yaml
+```
+
+Or use the **entry notebook** `notebooks/Main__data_collection_jhtdb.ipynb` to run download + extract with progress.
 
 ## Repository structure
 
 ```
 turbulence-deep-forcasting/
-├── configs/             # YAML config (config.yaml: experiment, data, model, training, turb_synthetic_params)
-├── data/                # Raw/processed data (gitignored); see data/README.md
+├── configs/             # config.yaml (train), data_collection_jhtdb.yaml (download)
+├── data/                # raw/, processed/; see data/README.md
 ├── checkpoints/         # Saved model weights
 ├── logs/                # Training logs
-├── notebooks/           # Exploratory notebooks
-├── scripts/             # train.py, evaluate.py, generate_isotropic_turbulence.py, extract_isotropic_2d_slices.py
+├── notebooks/           # Main__data_collection_jhtdb.ipynb (entry)
+├── scripts/             # download_jhtdb_cutout, extract_isotropic_2d_slices, train, evaluate
 ├── src/
-│   ├── config/          # Config loading
+│   ├── config/
 │   ├── data/            # Turbulence2DSliceDataset, load_isotropic_2d_from_dir
-│   ├── models/          # PyTorch models (BaseForecaster)
-│   ├── training/       # Training loops
-│   ├── evaluation/     # Metrics and visualization
-│   └── utils/           # Helpers
+│   ├── models/
+│   ├── training/
+│   ├── evaluation/
+│   └── utils/
 ├── tests/
-└── vendor/              # Optional: clone TurboGenPY here for data generation (gitignored)
+├── vendor/
+└── private/             # Not in git — .env (JHTDB_TOKEN), etc.
 ```
 
-## Setup
+## Layout
 
-```bash
-python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-```
+| Path | Purpose |
+|------|--------|
+| `configs/config.yaml` | Training: experiment, data, model, training |
+| `configs/data_collection_jhtdb.yaml` | JHTDB data collection (default for download script) |
+| `data/raw/`, `data/processed/` | Raw HDF5 + extracted `.npy`; see `data/README.md` to load in code |
+| `private/` | Not in git — put `.env` (JHTDB_TOKEN) here |
+| `notebooks/Main__data_collection_jhtdb.ipynb` | Entry notebook: download + extract with progress |
 
-## Configuration
+## Scripts
 
-Main config: **`configs/config.yaml`**
-
-| Section | Purpose |
+| Script | Purpose |
 |--------|--------|
-| `experiment` | Name, seed |
-| `turb_synthetic_params` | Synthetic data generation (out_dir, nx, ny, num_frames, modes, spectrum, seed) |
-| `data` | Path, sequence_length, forecast_horizon, train/val split, batch_size |
-| `model` | Architecture (type, hidden_dim, num_layers) |
-| `training` | Epochs, learning_rate, checkpoint_dir, log_dir |
+| `download_jhtdb_cutout.py` | JHTDB data collection; reads `configs/data_collection_jhtdb.yaml` by default. `--help` for options. |
+| `extract_isotropic_2d_slices.py` | HDF5 → u.npy, v.npy, w.npy in a directory for `Turbulence2DSliceDataset`. |
+| `train.py` | Train from `configs/config.yaml`; optional `--resume`. |
+| `evaluate.py` | Evaluate checkpoint; `--checkpoint` required. |
+
+Each script has a module docstring with usage and options.
 
 ## Data
 
-**2D isotropic turbulence slices** (synthetic via TurboGenPY for now).
-
-1. **Generate data** (no token):
-   ```bash
-   git clone https://github.com/saadgroup/TurboGenPY.git vendor/TurboGenPY
-   python scripts/generate_isotropic_turbulence.py --config configs/config.yaml
-   ```
-   Options are in `configs/config.yaml` under `turb_synthetic_params`; override with e.g. `--num-frames 200 --nx 128`.
-
-2. **Load in code:** [data/README.md](data/README.md) — “How to load the data” (Turbulence2DSliceDataset, DataLoader).
-
-For **real DNS** later: JHTDB token + cutout → HDF5 → `scripts/extract_isotropic_2d_slices.py`; see data/README.md.
-
-## Usage
-
-| Command | Description |
-|--------|-------------|
-| `python scripts/generate_isotropic_turbulence.py --config configs/config.yaml` | Generate synthetic 2D turbulence (u.npy, v.npy) |
-| `python scripts/train.py --config configs/config.yaml` | Train model (optionally `--resume checkpoints/...`) |
-| `python scripts/evaluate.py --checkpoint path/to/ckpt` | Evaluate saved model |
-
-Notebooks: use `notebooks/` for exploration and plots.
+2D isotropic from JHTDB. Use **1024³** for many time steps; 4096³/8192³ have 1–6 snapshots. [JHTDB datasets](https://turbulence.pha.jhu.edu/datasets.aspx). Download uses the IDIES API (see `download_jhtdb_cutout.py` docstring). Loading: [data/README.md](data/README.md).
 
 ## License
 

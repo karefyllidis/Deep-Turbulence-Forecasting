@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
-"""Extract 2D slices from JHTDB-style isotropic turbulence HDF5 cutouts.
+"""Extract 2D velocity slices from JHTDB-style isotropic turbulence HDF5 cutouts.
 
-Use this after downloading a cutout from JHTDB with one thin dimension (e.g. Nz=1)
-so you get (time, x, y, z) with z=1. Saves numpy arrays for Turbulence2DSliceDataset.
+Reads all h5py.Dataset arrays from HDF5 into memory (supports nested groups), then
+squeezes one dimension (e.g. Nz=1) to get (T, H, W) and saves u.npy, v.npy, w.npy
+for Turbulence2DSliceDataset. Use output with load_isotropic_2d_from_dir(); see data/README.md.
 
-JHTDB cutout: https://turbulence.pha.jhu.edu/cutout.aspx
-  - Dataset: Isotropic1024
-  - Example 2D slice: start (0,0,0,0), size Mt=200, Nx=256, Ny=256, Nz=1
+Usage:
+  python scripts/extract_isotropic_2d_slices.py <path/to/cutout.h5> [--out-dir data/raw/isotropic_2d]
+
+Options:
+  h5_file        Path to HDF5 from download_jhtdb_cutout.py or JHTDB cutout.
+  --out-dir DIR Output directory for u.npy, v.npy, w.npy (default: data/raw/isotropic_2d).
+  --slice-axis  Axis to squeeze for 2D (default 3 = z).
 """
 
 import argparse
@@ -19,13 +24,23 @@ DATA_DIR = REPO_ROOT / "data"
 DEFAULT_OUT = DATA_DIR / "raw" / "isotropic_2d"
 
 
-def _read_hdf5(path: Path):
+def _read_hdf5_arrays(path: Path):
+    """Read all Dataset arrays from HDF5 into memory (must read before file closes)."""
     try:
         import h5py
     except ImportError:
         raise ImportError("Need h5py: pip install h5py")
+    arrays = {}
     with h5py.File(path, "r") as f:
-        return dict(f)
+        def collect(node, prefix=""):
+            for key in node.keys():
+                item = node[key]
+                if isinstance(item, h5py.Dataset):
+                    arrays[prefix + key] = np.asarray(item)
+                elif isinstance(item, h5py.Group):
+                    collect(item, prefix + key + "/")
+        collect(f)
+    return arrays
 
 
 def _infer_velocity_keys(keys):
@@ -53,30 +68,7 @@ def extract_from_hdf5(
     velocity_keys: tuple = None,
 ) -> None:
     """Load 4D (T, Nx, Ny, Nz) from HDF5, take 2D slice (e.g. z=0), save as .npy."""
-    data = _read_hdf5(h5_path)
-    if not data:
-        raise ValueError(f"No datasets found in {h5_path}")
-
-    # Single group with arrays inside, or top-level arrays
-    def find_arrays(d, prefix=""):
-        out = {}
-        for k, v in d.items():
-            if hasattr(v, "shape"):
-                out[prefix + k] = v
-            elif hasattr(v, "keys"):
-                out.update(find_arrays(v, prefix + k + "/"))
-        return out
-
-    # h5py: values are Dataset objects
-    arrays = {}
-    for k, v in data.items():
-        if hasattr(v, "shape"):
-            arrays[k] = np.asarray(v)
-        elif hasattr(v, "keys"):
-            for kk, vv in v.items():
-                if hasattr(vv, "shape"):
-                    arrays[f"{k}/{kk}"] = np.asarray(vv)
-
+    arrays = _read_hdf5_arrays(h5_path)
     if not arrays:
         raise ValueError(f"No arrays in {h5_path}")
 
