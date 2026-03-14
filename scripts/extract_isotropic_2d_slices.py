@@ -20,8 +20,40 @@ from pathlib import Path
 import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = REPO_ROOT / "data"
-DEFAULT_OUT = DATA_DIR / "raw" / "isotropic_2d"
+DEFAULT_CONFIG = REPO_ROOT / "configs" / "data_collection_jhtdb.yaml"
+
+
+def _load_data_root_from_config():
+    """Read data root from configs/data_collection_jhtdb.yaml (same 'out' as download script)."""
+    if not DEFAULT_CONFIG.exists():
+        return None
+    try:
+        import yaml
+        with open(DEFAULT_CONFIG) as f:
+            cfg = yaml.safe_load(f) or {}
+        out = cfg.get("out")
+        if out:
+            p = Path(out)
+            if not p.is_absolute():
+                p = REPO_ROOT / p
+            # out is e.g. .../raw/isotropic_cutout.h5 -> parent = .../raw, parent.parent = data root
+            return p.parent.parent if p.name.endswith(".h5") else p.parent
+    except Exception:
+        pass
+    return None
+
+
+def _default_paths():
+    data_root = _load_data_root_from_config()
+    if data_root is not None:
+        data_root = Path(data_root)
+        return data_root / "raw" / "isotropic_cutout.h5", data_root / "raw" / "isotropic_2d"
+    # Fallback when config missing or no 'out' (mirror repo data/ structure)
+    fallback = Path("/Volumes/LaCie/20_DEEP_TURBULENCE_DATA/data")
+    return fallback / "raw" / "isotropic_cutout.h5", fallback / "raw" / "isotropic_2d"
+
+
+DEFAULT_H5, DEFAULT_OUT = _default_paths()
 
 
 def _read_hdf5_arrays(path: Path):
@@ -111,13 +143,12 @@ def main():
     parser = argparse.ArgumentParser(
         description="Extract 2D slices from isotropic turbulence HDF5 (e.g. from JHTDB cutout)."
     )
-    default_h5 = DATA_DIR / "raw" / "isotropic_cutout.h5"
     parser.add_argument(
         "h5_file",
         type=Path,
         nargs="?",
-        default=default_h5,
-        help=f"Path to HDF5 file (default: {default_h5}).",
+        default=DEFAULT_H5,
+        help=f"Path to HDF5 file (default: {DEFAULT_H5}).",
     )
     parser.add_argument(
         "--out-dir",

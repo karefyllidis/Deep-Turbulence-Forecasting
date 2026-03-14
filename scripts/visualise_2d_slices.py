@@ -15,6 +15,30 @@ from matplotlib.animation import FuncAnimation
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
+CONFIG_PATH = REPO_ROOT / "configs" / "data_collection_jhtdb.yaml"
+
+
+def _default_slice_dir():
+    """Same layout as extract: read from configs/data_collection_jhtdb.yaml (out) -> data/raw/isotropic_2d."""
+    if not CONFIG_PATH.exists():
+        return Path("/Volumes/LaCie/20_DEEP_TURBULENCE_DATA/data/raw/isotropic_2d")
+    try:
+        import yaml
+        with open(CONFIG_PATH) as f:
+            cfg = yaml.safe_load(f) or {}
+        out = cfg.get("out")
+        if out:
+            p = Path(out)
+            if not p.is_absolute():
+                p = REPO_ROOT / p
+            # out = .../data/raw/isotropic_cutout.h5 -> slice dir = .../data/raw/isotropic_2d
+            return p.parent / "isotropic_2d"
+    except Exception:
+        pass
+    return Path("/Volumes/LaCie/20_DEEP_TURBULENCE_DATA/data/raw/isotropic_2d")
+
+
+DEFAULT_DATA_DIR = _default_slice_dir()
 
 
 def load_slices(data_dir: str, component: str = None, stack: bool = False):
@@ -29,7 +53,7 @@ def load_slices(data_dir: str, component: str = None, stack: bool = False):
 
 
 def visualise_2d_slices(
-    data_dir: str = "data/raw/isotropic_2d",
+    data_dir: str = None,
     time_idx: int = 0,
     component: str = None,
     ncols: int = 3,
@@ -37,6 +61,8 @@ def visualise_2d_slices(
     animate: bool = False,
 ):
     """Plot one or more 2D slice frames. If animate=True and T>1, show animation over all time steps."""
+    if data_dir is None:
+        data_dir = str(DEFAULT_DATA_DIR)
     data = load_slices(data_dir, component=component, stack=(component is None and ncols != 1))
     T = data.shape[0]
     do_animate = animate and T > 1
@@ -97,7 +123,7 @@ def visualise_2d_slices(
 
 def main():
     parser = argparse.ArgumentParser(description="Visualise 2D turbulence slices from .npy directory")
-    parser.add_argument("--data-dir", type=str, default="data/raw/isotropic_2d", help="Directory with u.npy, v.npy, w.npy")
+    parser.add_argument("--data-dir", type=str, default=None, help=f"Directory with u.npy, v.npy, w.npy (default: {DEFAULT_DATA_DIR})")
     parser.add_argument("--time", type=int, default=0, help="Time index to plot")
     parser.add_argument("--component", type=str, default=None, help="Plot one component: u | v | w")
     parser.add_argument("--ncols", type=int, default=3, help="Number of component subplots (default 3 for u,v,w)")

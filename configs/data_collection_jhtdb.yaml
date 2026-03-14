@@ -1,12 +1,14 @@
 # Data collection (JHTDB) — used by scripts/download_jhtdb_cutout.py
-# CLI args override these. Paths are relative to repo root.
+# CLI args override these. External drive path mirrors repo data/ layout: data/raw/, data/raw/isotropic_2d/, data/processed/
 
-out: data/raw/isotropic_cutout.h5
-dataset: isotropic1024coarse        # isotropic1024coarse | isotropic8192 | isotropic32768
+out: /Volumes/LaCie/20_DEEP_TURBULENCE_DATA/data/raw/isotropic_cutout.h5 # External drive path to store data
+dataset: isotropic1024coarse        # 1024coarse: 5028 steps (JHTDB) | 8192: 6 snapshots | 32768: 1 snapshot
 variable: velocity
 
 t0: 0
-mt: 5                         # number of time steps
+mt: 100                         # time steps to download (max 5028 | 6 | 1 for 1024coarse | 8192 | 32768)
+# Storage (nx×ny×nz×3 × 4 bytes float32): 12 MB per time step. Total: 100 steps ≈1.2 GB, 500 ≈6 GB, 1000 ≈12 GB
+# Download: 1 API request per time step; allow ~15–60 s per step (server-dependent). 100 steps ≈25 min–1.5 h, 500 ≈1–8 h
 
 x0: 0
 y0: 0

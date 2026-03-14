@@ -85,7 +85,7 @@ def load_isotropic_2d_from_dir(
     if not path.is_dir():
         raise FileNotFoundError(f"Not a directory: {path}")
 
-    npy_files = sorted(path.glob("*.npy"))
+    npy_files = sorted(f for f in path.glob("*.npy") if not f.name.startswith("._"))
     if not npy_files:
         raise FileNotFoundError(f"No .npy files in {path}")
 
@@ -95,7 +95,7 @@ def load_isotropic_2d_from_dir(
             single = path / f"{component.replace('/', '_')}.npy"
         if not single.exists():
             raise FileNotFoundError(f"Component {component} not found in {path}")
-        return np.load(single)
+        return np.load(single, allow_pickle=True)
 
     if stack_components:
         # Prefer u, v, w order
@@ -103,11 +103,11 @@ def load_isotropic_2d_from_dir(
         loaded = {}
         for f in npy_files:
             name = f.stem.replace(".", "_")
-            loaded[name] = np.load(f)
+            loaded[name] = np.load(f, allow_pickle=True)
         keys = [k for k in order if k in loaded]
         if not keys:
             keys = list(loaded.keys())
         arrs = [loaded[k] for k in keys[:3]]
         return np.stack(arrs, axis=-1)  # (T, H, W, C)
 
-    return np.load(npy_files[0])
+    return np.load(npy_files[0], allow_pickle=True)
