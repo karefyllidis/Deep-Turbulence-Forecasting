@@ -24,14 +24,14 @@ DEFAULT_CONFIG = REPO_ROOT / "configs" / "data_collection_jhtdb.yaml"
 
 
 def _load_data_root_from_config():
-    """Read data root from configs/data_collection_jhtdb.yaml (same 'out' as download script)."""
+    """Read data root from configs/data_collection_jhtdb.yaml (cutout_path as in download script)."""
     if not DEFAULT_CONFIG.exists():
         return None
     try:
         import yaml
         with open(DEFAULT_CONFIG) as f:
             cfg = yaml.safe_load(f) or {}
-        out = cfg.get("out")
+        out = cfg.get("cutout_path") or cfg.get("out")
         if out:
             p = Path(out)
             if not p.is_absolute():
@@ -48,7 +48,7 @@ def _default_paths():
     if data_root is not None:
         data_root = Path(data_root)
         return data_root / "raw" / "isotropic_cutout.h5", data_root / "raw" / "isotropic_2d"
-    # Fallback when config missing or no 'out' (mirror repo data/ structure)
+    # Fallback when config missing or no cutout_path (mirror repo data/ structure)
     fallback = Path("/Volumes/LaCie/20_DEEP_TURBULENCE_DATA/data")
     return fallback / "raw" / "isotropic_cutout.h5", fallback / "raw" / "isotropic_2d"
 

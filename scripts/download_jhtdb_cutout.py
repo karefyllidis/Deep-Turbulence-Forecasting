@@ -192,7 +192,7 @@ def main():
     cfg = load_config(config_path)
 
     # Apply config defaults, then CLI overrides; resolve relative paths from repo root
-    out = args.out if args.out is not None else (cfg.get("out") and REPO_ROOT / cfg["out"]) or DEFAULT_OUT
+    out = args.out if args.out is not None else (cfg.get("cutout_path") or cfg.get("out")) or DEFAULT_OUT
     out = Path(out)
     if not out.is_absolute():
         out = REPO_ROOT / out

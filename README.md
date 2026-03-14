@@ -54,7 +54,7 @@ turbulence-deep-forcasting/
 |------|--------|
 | `run_pipeline.py` | Run download, extract, and visualise in sequence. |
 | `configs/config.yaml` | Training: experiment, data path, model, training. |
-| `configs/data_collection_jhtdb.yaml` | JHTDB options and **data output path** (e.g. external drive); used by download, extract, visualise. |
+| `configs/data_collection_jhtdb.yaml` | JHTDB options and data paths: **cutout_path** (HDF5), **slices_dir** (2D .npy); used by download, extract, visualise. |
 | `data/` | Optional local data; large data lives on external drive with same structure (see [data/README.md](data/README.md)). |
 | `private/` | Not in git — put `.env` (JHTDB_TOKEN) here. |
 | `notebooks/Main__data_collection_jhtdb.ipynb` | Entry notebook: download + extract with progress. |
@@ -63,7 +63,7 @@ turbulence-deep-forcasting/
 
 | Script | Purpose |
 |--------|--------|
-| `download_jhtdb_cutout.py` | JHTDB cutout → HDF5. Reads `configs/data_collection_jhtdb.yaml`; `out` sets save path. |
+| `download_jhtdb_cutout.py` | JHTDB cutout → HDF5. Reads `configs/data_collection_jhtdb.yaml`; `cutout_path` sets save path. |
 | `extract_isotropic_2d_slices.py` | HDF5 → u.npy, v.npy, w.npy. Input/output paths from same config. |
 | `visualise_2d_slices.py` | Plot 2D slices; default dir from config. `--animate`, `--save`, `--data-dir`, `--time`, `--component`. |
 | `train.py` | Train from `configs/config.yaml`; optional `--resume`. |
@@ -75,7 +75,7 @@ Each script has a module docstring with usage and options.
 
 2D isotropic from JHTDB. Use **1024³** for many time steps; 4096³/8192³ have 1–6 snapshots. [JHTDB datasets](https://turbulence.pha.jhu.edu/datasets.aspx). Download uses the IDIES API (see `download_jhtdb_cutout.py` docstring).
 
-**Where data is stored:** Output path is set in `configs/data_collection_jhtdb.yaml` (`out`). Default is an external drive with the same folder structure as repo `data/` (e.g. `.../data/raw/isotropic_cutout.h5`, `.../data/raw/isotropic_2d/`). Loading and layout: [data/README.md](data/README.md).
+**Where data is stored:** Paths are set in `configs/data_collection_jhtdb.yaml` (`cutout_path` for HDF5, `slices_dir` for 2D slices). Default is an external drive with the same folder structure as repo `data/`. Loading and layout: [data/README.md](data/README.md).
 
 ## License
 

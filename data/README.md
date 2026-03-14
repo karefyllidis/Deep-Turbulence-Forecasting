@@ -14,7 +14,7 @@ Large data lives on the external drive with the **same folder structure as repo 
     └── processed/                  # optional: train/val splits, normalized arrays
 ```
 
-Paths are set in `configs/data_collection_jhtdb.yaml` (`out`). Download and extract create `data/raw/` and `data/raw/isotropic_2d/` when writing; create `data/processed/` if you use it. On macOS, external drives may get `._*.npy` resource-fork files; `load_isotropic_2d_from_dir` ignores them and loads only the real `u.npy`, `v.npy`, `w.npy`.
+Paths are set in `configs/data_collection_jhtdb.yaml`: **`cutout_path`** = HDF5 cutout (download writes, extract reads); **`slices_dir`** = directory of u.npy, v.npy, w.npy (visualise, train, `load_isotropic_2d_from_dir`). Other code can read the slice directory from config key `slices_dir`. Download and extract create `data/raw/` and `data/raw/isotropic_2d/` when writing; create `data/processed/` if you use it. On macOS, external drives may get `._*.npy` resource-fork files; `load_isotropic_2d_from_dir` ignores them and loads only the real `u.npy`, `v.npy`, `w.npy`.
 
 ## How to load
 

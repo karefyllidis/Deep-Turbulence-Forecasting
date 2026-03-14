@@ -19,19 +19,24 @@ CONFIG_PATH = REPO_ROOT / "configs" / "data_collection_jhtdb.yaml"
 
 
 def _default_slice_dir():
-    """Same layout as extract: read from configs/data_collection_jhtdb.yaml (out) -> data/raw/isotropic_2d."""
+    """Read path from configs/data_collection_jhtdb.yaml: use slices_dir if set, else derive from cutout_path."""
     if not CONFIG_PATH.exists():
         return Path("/Volumes/LaCie/20_DEEP_TURBULENCE_DATA/data/raw/isotropic_2d")
     try:
         import yaml
         with open(CONFIG_PATH) as f:
             cfg = yaml.safe_load(f) or {}
-        out = cfg.get("out")
+        read_path = cfg.get("slices_dir") or cfg.get("in")
+        if read_path:
+            p = Path(read_path)
+            if not p.is_absolute():
+                p = REPO_ROOT / p
+            return p
+        out = cfg.get("cutout_path") or cfg.get("out")
         if out:
             p = Path(out)
             if not p.is_absolute():
                 p = REPO_ROOT / p
-            # out = .../data/raw/isotropic_cutout.h5 -> slice dir = .../data/raw/isotropic_2d
             return p.parent / "isotropic_2d"
     except Exception:
         pass
