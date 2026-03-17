@@ -1,10 +1,14 @@
-"""Base PyTorch module for turbulence forecasting."""
+"""Base PyTorch module for turbulence forecasting using neural networks.
+
+---DUMMY CLASS FOR NOW. WILL IMPLEMENT LATER. --- #TODO
+
+"""
 
 import torch
 import torch.nn as nn
 
 
-class BaseForecaster(nn.Module):
+class BaseNNForecaster(nn.Module):
     """Base class for PyTorch turbulence forecasting models."""
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:

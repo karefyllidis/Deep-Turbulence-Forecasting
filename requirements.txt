@@ -6,6 +6,9 @@ pandas>=2.0
 # Deep learning (PyTorch)
 torch>=2.0
 
+# Gradient boosting
+xgboost>=2.0
+
 # Experiment tracking & config
 pyyaml>=6.0
 # wandb  # optional

@@ -48,7 +48,7 @@ DEFAULT_DATA_DIR = _default_slice_dir()
 
 def load_slices(data_dir: str, component: str = None, stack: bool = False):
     """Load (T, H, W) or (T, H, W, C) from directory of .npy files."""
-    from src.data import load_isotropic_2d_from_dir
+    from src.datasets import load_isotropic_2d_from_dir
     data_dir = Path(data_dir)
     if not data_dir.is_absolute():
         data_dir = REPO_ROOT / data_dir

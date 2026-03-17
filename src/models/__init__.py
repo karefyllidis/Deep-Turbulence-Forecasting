@@ -1,5 +1,6 @@
-"""PyTorch models for turbulence forecasting."""
+"""Models for turbulence forecasting (PyTorch and XGBoost)."""
 
-from .base import BaseForecaster
+from .BaseNNForecaster import BaseNNForecaster
+from .XGBoostForecaster import XGBoostForecaster
 
-__all__ = ["BaseForecaster"]
+__all__ = ["BaseNNForecaster", "XGBoostForecaster"]

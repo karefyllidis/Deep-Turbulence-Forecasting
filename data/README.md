@@ -7,7 +7,7 @@ Large data lives on the external drive with the **same folder structure as repo 
 └── data/
     ├── raw/
     │   ├── isotropic_cutout.h5      # from download_jhtdb_data.py
-    │   └── isotropic_2d/           # from extract_data.py
+    │   └── isotropic_2d/           # from scripts/extract_data_2D.py
     │       ├── u.npy
     │       ├── v.npy
     │       └── w.npy
@@ -21,7 +21,7 @@ Paths are set in `configs/data_collection_jhtdb.yaml`: **`cutout_path`** = HDF5 
 From repo root (or with `PYTHONPATH` set to repo root):
 
 ```python
-from src.data import load_isotropic_2d_from_dir, Turbulence2DSliceDataset
+from src.datasets import load_isotropic_2d_from_dir, Turbulence2DSliceDataset
 from torch.utils.data import DataLoader
 
 # Slices dir (default from config; same layout as repo data/raw/isotropic_2d)
@@ -31,4 +31,4 @@ loader = DataLoader(dataset, batch_size=8, shuffle=True)
 # Batch: (x, y) with x = (B, seq_len, H, W, 3), y = (B, horizon, H, W, 3)
 ```
 
-See `src/data/datasets.py` for `Turbulence2DSliceDataset` and `load_isotropic_2d_from_dir` arguments.
+See `src/datasets/datasets.py` for `Turbulence2DSliceDataset` and `load_isotropic_2d_from_dir` arguments.
