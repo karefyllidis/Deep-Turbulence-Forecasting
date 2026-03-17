@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
-"""Extract 2D velocity slices from JHTDB-style isotropic turbulence HDF5 cutouts.
+"""Extract 3D velocity volumes from JHTDB-style isotropic turbulence HDF5 cutouts.
 
-Reads all h5py.Dataset arrays from HDF5 into memory (supports nested groups), then
-squeezes one dimension (e.g. Nz=1) to get (T, H, W) and saves u.npy, v.npy, w.npy
-for Turbulence2DSliceDataset. Use output with load_isotropic_2d_from_dir(); see data/README.md.
+Reads all h5py.Dataset arrays from HDF5 into memory (supports nested groups), keeps
+full 4D (T, Nx, Ny, Nz) or 3D (Nx, Ny, Nz) and saves u.npy, v.npy, w.npy for 3D
+datasets. Use output with a 3D turbulence dataset loader.
 
 Usage:
-  python scripts/extract_isotropic_2d_slices.py <path/to/cutout.h5> [--out-dir data/raw/isotropic_2d]
+  python scripts/extract_data_3D.py <path/to/cutout.h5> [--out-dir data/raw/isotropic_3d]
 
 Options:
-  h5_file        Path to HDF5 from download_jhtdb_cutout.py or JHTDB cutout.
-  --out-dir DIR Output directory for u.npy, v.npy, w.npy (default: data/raw/isotropic_2d).
-  --slice-axis  Axis to squeeze for 2D (default 3 = z).
+  h5_file        Path to HDF5 from download_jhtdb_data.py or JHTDB cutout.
+  --out-dir DIR  Output directory for u.npy, v.npy, w.npy (default: data/raw/isotropic_3d).
 """
 
 import argparse
@@ -47,10 +46,10 @@ def _default_paths():
     data_root = _load_data_root_from_config()
     if data_root is not None:
         data_root = Path(data_root)
-        return data_root / "raw" / "isotropic_cutout.h5", data_root / "raw" / "isotropic_2d"
+        return data_root / "raw" / "isotropic_cutout.h5", data_root / "raw" / "isotropic_3d"
     # Fallback when config missing or no cutout_path (mirror repo data/ structure)
     fallback = Path("/Volumes/LaCie/20_DEEP_TURBULENCE_DATA/data")
-    return fallback / "raw" / "isotropic_cutout.h5", fallback / "raw" / "isotropic_2d"
+    return fallback / "raw" / "isotropic_cutout.h5", fallback / "raw" / "isotropic_3d"
 
 
 DEFAULT_H5, DEFAULT_OUT = _default_paths()
@@ -93,13 +92,21 @@ def _infer_velocity_keys(keys):
     return keys[0], keys[1] if len(keys) > 1 else None, keys[2] if len(keys) > 2 else None
 
 
+def _ensure_3d_or_4d(a: np.ndarray) -> np.ndarray:
+    """Ensure array is 3D (Nx, Ny, Nz) or 4D (T, Nx, Ny, Nz); raise if not."""
+    if a.ndim == 4:
+        return a  # (T, Nx, Ny, Nz)
+    if a.ndim == 3:
+        return a  # (Nx, Ny, Nz)
+    raise ValueError(f"Expected 3D or 4D array for 3D volume, got shape {a.shape}")
+
+
 def extract_from_hdf5(
     h5_path: Path,
     out_dir: Path,
-    slice_axis: int = 2,
     velocity_keys: tuple = None,
 ) -> None:
-    """Load 4D (T, Nx, Ny, Nz) from HDF5, take 2D slice (e.g. z=0), save as .npy."""
+    """Load 4D (T, Nx, Ny, Nz) or 3D from HDF5, keep full 3D volume, save as .npy."""
     arrays = _read_hdf5_arrays(h5_path)
     if not arrays:
         raise ValueError(f"No arrays in {h5_path}")
@@ -107,41 +114,30 @@ def extract_from_hdf5(
     u_key, v_key, w_key = velocity_keys or _infer_velocity_keys(arrays.keys())
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    def squeeze_to_2d(a: np.ndarray) -> np.ndarray:
-        if a.ndim == 4:
-            # (T, Nx, Ny, Nz) -> take slice at axis 3 (or 2, 1)
-            if a.shape[slice_axis] == 1:
-                return np.squeeze(a, axis=slice_axis)
-            return a[:, :, :, 0] if slice_axis == 3 else a[:, :, 0, :] if slice_axis == 2 else a[:, 0, :, :]
-        if a.ndim == 3:
-            return a
-        raise ValueError(f"Expected 3D or 4D array, got shape {a.shape}")
-
     saved = []
     for key in [u_key, v_key, w_key]:
         if key is None or key not in arrays:
             continue
         arr = np.asarray(arrays[key])
-        arr_2d = squeeze_to_2d(arr)
-        # (T, H, W)
+        arr_3d = _ensure_3d_or_4d(arr)
         out_file = out_dir / f"{key.replace('/', '_')}.npy"
-        np.save(out_file, arr_2d.astype(np.float32))
+        np.save(out_file, arr_3d.astype(np.float32))
         saved.append(str(out_file))
 
     if not saved:
         # Fallback: save first array found
         k = next(iter(arrays))
-        arr = squeeze_to_2d(np.asarray(arrays[k]))
-        out_file = out_dir / "velocity_2d.npy"
+        arr = _ensure_3d_or_4d(np.asarray(arrays[k]))
+        out_file = out_dir / "velocity_3d.npy"
         np.save(out_file, arr.astype(np.float32))
         saved.append(str(out_file))
 
-    print(f"Saved 2D slices to {out_dir}: {saved}")
+    print(f"Saved 3D volumes to {out_dir}: {saved}")
 
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Extract 2D slices from isotropic turbulence HDF5 (e.g. from JHTDB cutout)."
+        description="Extract 3D volumes from isotropic turbulence HDF5 (e.g. from JHTDB cutout)."
     )
     parser.add_argument(
         "h5_file",
@@ -156,12 +152,6 @@ def main():
         default=DEFAULT_OUT,
         help=f"Output directory (default: {DEFAULT_OUT})",
     )
-    parser.add_argument(
-        "--slice-axis",
-        type=int,
-        default=3,
-        help="Axis to squeeze for 2D (0=time, 3=z). Default 3 for (T,Nx,Ny,Nz).",
-    )
     args = parser.parse_args()
 
     if not args.h5_file.exists():
@@ -170,8 +160,8 @@ def main():
             msg += "\nUse the real path to your JHTDB HDF5 file (e.g. data/raw/my_cutout.h5). Download a cutout from the JHTDB cutout service first."
         raise SystemExit(msg)
 
-    extract_from_hdf5(args.h5_file, args.out_dir, slice_axis=args.slice_axis)
-    print("Done. Use Turbulence2DSliceDataset with data from", args.out_dir)
+    extract_from_hdf5(args.h5_file, args.out_dir)
+    print("Done. Use 3D dataset loader with data from", args.out_dir)
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@ pip install -r requirements.txt
 python run_pipeline.py
 ```
 
-Or run steps separately: `python scripts/download_jhtdb_cutout.py`, `python scripts/extract_isotropic_2d_slices.py`, `python scripts/visualise_2d_slices.py` (paths come from the same config). Use the **entry notebook** `notebooks/Main__data_collection_jhtdb.ipynb` for download + extract with progress.
+Or run steps separately: `python scripts/download_jhtdb_data.py`, `python scripts/extract_data.py`, `python scripts/visualise_2d_slices.py` (paths come from the same config). Use the **entry notebook** `notebooks/Main__data_collection_jhtdb.ipynb` for download + extract with progress.
 
 ## Repository structure
 
@@ -25,7 +25,7 @@ turbulence-deep-forcasting/
 ├── checkpoints/         # Saved model weights
 ├── logs/                # Training logs
 ├── notebooks/           # Main__data_collection_jhtdb.ipynb (entry)
-├── scripts/             # download_jhtdb_cutout, extract_isotropic_2d_slices, visualise_2d_slices, train, evaluate
+├── scripts/             # download_jhtdb_data, extract_data, visualise_2d_slices, train, evaluate
 ├── src/
 │   ├── config/
 │   ├── data/            # Turbulence2DSliceDataset, load_isotropic_2d_from_dir
@@ -44,8 +44,8 @@ turbulence-deep-forcasting/
 
 **Per step:** Paths are read from `configs/data_collection_jhtdb.yaml` (default: external drive `.../data/raw/`).
 
-1. `python scripts/download_jhtdb_cutout.py`
-2. `python scripts/extract_isotropic_2d_slices.py`
+1. `python scripts/download_jhtdb_data.py`
+2. `python scripts/extract_data.py`
 3. `python scripts/visualise_2d_slices.py` — use `--animate` for time-step animation, `--save out.gif` to save.
 
 ## Layout
@@ -63,8 +63,8 @@ turbulence-deep-forcasting/
 
 | Script | Purpose |
 |--------|--------|
-| `download_jhtdb_cutout.py` | JHTDB cutout → HDF5. Reads `configs/data_collection_jhtdb.yaml`; `cutout_path` sets save path. |
-| `extract_isotropic_2d_slices.py` | HDF5 → u.npy, v.npy, w.npy. Input/output paths from same config. |
+| `download_jhtdb_data.py` | JHTDB cutout → HDF5. Reads `configs/data_collection_jhtdb.yaml`; `cutout_path` sets save path. |
+| `extract_data.py` | HDF5 → u.npy, v.npy, w.npy. Input/output paths from same config. |
 | `visualise_2d_slices.py` | Plot 2D slices; default dir from config. `--animate`, `--save`, `--data-dir`, `--time`, `--component`. |
 | `train.py` | Train from `configs/config.yaml`; optional `--resume`. |
 | `evaluate.py` | Evaluate checkpoint; `--checkpoint` required. |
@@ -73,7 +73,7 @@ Each script has a module docstring with usage and options.
 
 ## Data
 
-2D isotropic from JHTDB. Use **1024³** for many time steps; 4096³/8192³ have 1–6 snapshots. [JHTDB datasets](https://turbulence.pha.jhu.edu/datasets.aspx). Download uses the IDIES API (see `download_jhtdb_cutout.py` docstring).
+2D isotropic from JHTDB. Use **1024³** for many time steps; 4096³/8192³ have 1–6 snapshots. [JHTDB datasets](https://turbulence.pha.jhu.edu/datasets.aspx). Download uses the IDIES API (see `download_jhtdb_data.py` docstring).
 
 **Where data is stored:** Paths are set in `configs/data_collection_jhtdb.yaml` (`cutout_path` for HDF5, `slices_dir` for 2D slices). Default is an external drive with the same folder structure as repo `data/`. Loading and layout: [data/README.md](data/README.md).
 

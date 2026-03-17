@@ -76,7 +76,7 @@ def visualise_2d_slices(
         # (T, H, W) -> one component
         fig, ax = plt.subplots(1, 1, figsize=(7, 6))
         frame0 = data[time_idx] if not do_animate else data[0]
-        im = ax.imshow(frame0, cmap="RdBu_r")
+        im = ax.imshow(frame0, cmap="RdBu_r", origin="lower")
         ax.set_title(f"t = {time_idx if not do_animate else 0}")
         plt.colorbar(im, ax=ax)
         if do_animate:
@@ -95,7 +95,7 @@ def visualise_2d_slices(
         labels = [r"$v_x$", r"$v_y$", r"$v_z$"][:n]
         ims = []
         for i, ax in enumerate(axes):
-            im = ax.imshow(frame0[:, :, i], cmap="magma")
+            im = ax.imshow(frame0[:, :, i], cmap="RdBu_r", origin="lower")
             ax.set_title(labels[i] if i < len(labels) else f"ch{i}")
             plt.colorbar(im, ax=ax, shrink=0.8)
             ims.append(im)

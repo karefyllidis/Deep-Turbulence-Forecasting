@@ -2,11 +2,11 @@
 """Download a 2D isotropic turbulence cutout from JHTDB via the IDIES turbulence-svc API.
 
 Fetches gridded velocity (u,v,w) over a spatial and time range, writes HDF5 for
-extract_isotropic_2d_slices.py. Requires JHTDB_TOKEN in env or .env / private/.env.
+extract_data.py. Requires JHTDB_TOKEN in env or .env / private/.env.
 
 Usage:
-  python scripts/download_jhtdb_cutout.py [--config configs/data_collection_jhtdb.yaml] [--out PATH] [--mt N] ...
-  python scripts/extract_isotropic_2d_slices.py <cutout.h5> --out-dir data/raw/isotropic_2d
+  python scripts/download_jhtdb_data.py [--config configs/data_collection_jhtdb.yaml] [--out PATH] [--mt N] ...
+  python scripts/extract_data.py <cutout.h5> --out-dir data/raw/isotropic_2d
 
 Defaults: options are read from configs/data_collection_jhtdb.yaml (resolved from repo root). CLI overrides.
   --config PATH   Override config YAML.
@@ -227,7 +227,7 @@ def main():
         dataset=dataset,
         variable=variable,
     )
-    print("Next: python scripts/extract_isotropic_2d_slices.py", out, "--out-dir data/raw/isotropic_2d")
+    print("Next: python scripts/extract_data.py", out, "--out-dir data/raw/isotropic_2d")
 
 
 if __name__ == "__main__":

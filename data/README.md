@@ -6,8 +6,8 @@ Large data lives on the external drive with the **same folder structure as repo 
 /Volumes/LaCie/20_DEEP_TURBULENCE_DATA/
 └── data/
     ├── raw/
-    │   ├── isotropic_cutout.h5      # from download_jhtdb_cutout.py
-    │   └── isotropic_2d/           # from extract_isotropic_2d_slices.py
+    │   ├── isotropic_cutout.h5      # from download_jhtdb_data.py
+    │   └── isotropic_2d/           # from extract_data.py
     │       ├── u.npy
     │       ├── v.npy
     │       └── w.npy

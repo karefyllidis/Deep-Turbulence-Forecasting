@@ -4,6 +4,8 @@ import subprocess
 from pathlib import Path
 
 r = Path(__file__).resolve().parent
-#subprocess.run(["python3", str(r / "scripts/download_jhtdb_cutout.py")], check=True, cwd=r)
-subprocess.run(["python3", str(r / "scripts/extract_isotropic_2d_slices.py")], check=True, cwd=r)
-subprocess.run(["python3", str(r / "scripts/visualise_2d_slices.py"), "--animate"], check=True, cwd=r)
+#subprocess.run(["python3", str(r / "scripts/download_jhtdb_data.py")], check=True, cwd=r)
+subprocess.run(["python3", str(r / "scripts/extract_data_2D.py")], check=True, cwd=r)
+subprocess.run(["python3", str(r / "scripts/visualise_2d.py"), "--animate"], check=True, cwd=r)
+#subprocess.run(["python3", str(r / "scripts/visualise_3d.py"), "--slices", "--animate"], check=True, cwd=r)
+
