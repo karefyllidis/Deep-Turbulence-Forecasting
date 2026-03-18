@@ -66,10 +66,29 @@ class Turbulence2DSliceDataset(Dataset):
         return x, y
 
 
+def _read_npy_time_range(
+    file_path: Path, time_start: int, time_stop: Optional[int]
+) -> np.ndarray:
+    """Load only ``[time_start:time_stop]`` via mmap to limit RAM (float64 copy)."""
+    m = np.load(file_path, mmap_mode="r", allow_pickle=False)
+    if m.ndim < 1:
+        raise ValueError(f"Expected array with time axis, got shape {m.shape}")
+    big_t = int(m.shape[0])
+    t0 = max(0, int(time_start))
+    t1 = big_t if time_stop is None else min(int(time_stop), big_t)
+    if t1 <= t0:
+        raise ValueError(
+            f"Empty time slice: start={t0}, stop={t1} (file has T={big_t})"
+        )
+    return np.ascontiguousarray(np.asarray(m[t0:t1], dtype=np.float64))
+
+
 def load_isotropic_2d_from_dir(
     path: Union[str, Path],
     component: Optional[str] = None,
     stack_components: bool = False,
+    time_start: int = 0,
+    time_stop: Optional[int] = None,
 ) -> np.ndarray:
     """Load 2D slice array(s) from a directory of .npy files (e.g. u.npy, v.npy, w.npy).
 
@@ -77,6 +96,10 @@ def load_isotropic_2d_from_dir(
         path: Directory containing .npy files.
         component: If set (e.g. 'u'), load only that file. Otherwise load all .npy and concatenate or return first.
         stack_components: If True and component is None, stack u,v,w on last axis to get (T, H, W, 3).
+        time_start: First time index (inclusive). Default 0.
+        time_stop: Exclusive end index. If None, load through end of series (full ``T`` from disk
+            when ``time_start == 0``). If set with ``time_start``/short range, uses **mmap** so only
+            that window is copied into RAM (avoids loading full multi-TB arrays).
 
     Returns:
         Array of shape (T, H, W) or (T, H, W, C).
@@ -89,25 +112,38 @@ def load_isotropic_2d_from_dir(
     if not npy_files:
         raise FileNotFoundError(f"No .npy files in {path}")
 
+    use_slice = time_start != 0 or time_stop is not None
+
     if component is not None:
         single = path / f"{component}.npy"
         if not single.exists():
             single = path / f"{component.replace('/', '_')}.npy"
         if not single.exists():
             raise FileNotFoundError(f"Component {component} not found in {path}")
-        return np.load(single, allow_pickle=True)
+        if not use_slice:
+            return np.load(single, allow_pickle=True)
+        return _read_npy_time_range(single, time_start, time_stop)
 
     if stack_components:
-        # Prefer u, v, w order
         order = ["u", "v", "w", "ux", "uy", "uz", "velocity_2d"]
-        loaded = {}
+        stem_to_path: dict[str, Path] = {}
         for f in npy_files:
-            name = f.stem.replace(".", "_")
-            loaded[name] = np.load(f, allow_pickle=True)
-        keys = [k for k in order if k in loaded]
-        if not keys:
-            keys = list(loaded.keys())
-        arrs = [loaded[k] for k in keys[:3]]
-        return np.stack(arrs, axis=-1)  # (T, H, W, C)
+            stem_to_path[f.stem.replace(".", "_")] = f
+        keys = [k for k in order if k in stem_to_path][:3]
+        if len(keys) < 3:
+            keys = [f.stem.replace(".", "_") for f in npy_files[:3]]
+        if len(keys) < 3:
+            raise FileNotFoundError(
+                f"stack_components needs 3 .npy files (u,v,w); found {len(keys)} in {path}"
+            )
+        if not use_slice:
+            arrs = [np.load(stem_to_path[k], allow_pickle=True) for k in keys]
+            return np.stack(arrs, axis=-1)
+        arrs = [
+            _read_npy_time_range(stem_to_path[k], time_start, time_stop) for k in keys
+        ]
+        return np.stack(arrs, axis=-1)
 
-    return np.load(npy_files[0], allow_pickle=True)
+    if not use_slice:
+        return np.load(npy_files[0], allow_pickle=True)
+    return _read_npy_time_range(npy_files[0], time_start, time_stop)

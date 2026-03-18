@@ -2,25 +2,21 @@
 # CLI args override these. External drive path mirrors repo data/ layout: data/raw/, data/raw/isotropic_2d/, data/processed/
 
 # External drive path [main data directory]
-#cutout_path: /Volumes/LaCie/20_DEEP_TURBULENCE_DATA/data/raw/isotropic_cutout.h5   # HDF5 cutout (download writes here; extract reads from here)
-#slices_dir: /Volumes/LaCie/20_DEEP_TURBULENCE_DATA/data/raw/isotropic_2d          # 2D slices dir u.npy,v.npy,w.npy (visualise, train, load_isotropic_2d_from_dir)
+cutout_path: /Volumes/LaCie/20_DEEP_TURBULENCE_DATA/data/raw/isotropic_cutout.h5   # HDF5 cutout (download writes here; extract reads from here)
+slices_dir: /Volumes/LaCie/20_DEEP_TURBULENCE_DATA/data/raw/isotropic_2d          # 2D slices dir u.npy,v.npy,w.npy (visualise, train, load_isotropic_2d_from_dir)
 
 # Local path [repo data directory]
-cutout_path: data/raw/isotropic_cutout.h5   # HDF5 cutout (download writes here; extract reads from here)
-slices_dir: data/raw/isotropic_2d          # 2D slices dir u.npy,v.npy,w.npy (visualise, train, load_isotropic_2d_from_dir)
+#cutout_path: data/raw/isotropic_cutout.h5   # HDF5 cutout (download writes here; extract reads from here)
+#slices_dir: data/raw/isotropic_2d          # 2D slices dir u.npy,v.npy,w.npy (visualise, train, load_isotropic_2d_from_dir)
 
-
+# Training data collection 
 dataset: isotropic1024coarse        # 1024coarse: 5028 steps (JHTDB) | 8192: 6 snapshots | 32768: 1 snapshot
 variable: velocity
-
 t0: 0
-mt: 10                         # time steps to download (max 5028 | 6 | 1 for 1024coarse | 8192 | 32768)
-# Storage (nx×ny×nz×3 × 4 bytes float32): 12 MB per time step. Total: 100 steps ≈1.2 GB, 500 ≈6 GB, 1000 ≈12 GB
-# Download: 1 API request per time step; allow ~15–60 s per step (server-dependent). 100 steps ≈25 min–1.5 h, 500 ≈1–8 h
-
+mt: 500                         # time steps to download (max 5028 | 6 | 1 for 1024coarse | 8192 | 32768)
 x0: 0
 y0: 0
 z0: 0
-nx: 200
-ny: 200
+nx: 30
+ny: 30
 nz: 1                         # 1 = 2D slice (xy-plane)

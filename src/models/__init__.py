@@ -2,5 +2,6 @@
 
 from .BaseNNForecaster import BaseNNForecaster
 from .XGBoostForecaster import XGBoostForecaster
+from .KNNForecaster import KNNForecaster
 
-__all__ = ["BaseNNForecaster", "XGBoostForecaster"]
+__all__ = ["BaseNNForecaster", "XGBoostForecaster", "KNNForecaster"]
