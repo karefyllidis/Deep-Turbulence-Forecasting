@@ -1,4 +1,4 @@
-# Turbulence Deep Forecasting
+# Deep Turbulence Forecasting
 
 Deep (transformer-based) forecasting of **2D isotropic turbulence** from JHTDB velocity slices. Deep-learning only — no classical ML baselines (KNN/XGBoost were removed; don't reintroduce them). 3D and Jupyter workflows are dropped for now; keep new work 2D-script-based unless asked otherwise.
 

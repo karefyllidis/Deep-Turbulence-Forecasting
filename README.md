@@ -1,4 +1,4 @@
-# Turbulence Deep Forecasting
+# Deep Turbulence Forecasting
 
 Deep (transformer-based) forecasting of **2D isotropic turbulence**: predict future velocity fields (next-frame or multi-step) from sequences of slices. Data comes from the **Johns Hopkins Turbulence Database (JHTDB)**; the repo includes scripts to download cutouts, extract slices, and load them for training.
 
@@ -20,7 +20,7 @@ Or run steps separately: `python scripts/download_jhtdb_data.py`, `python script
 ## Repository structure
 
 ```
-turbulence-deep-forcasting/
+Deep-Turbulence-Forecasting/
 ├── run_pipeline.py      # Download → extract → visualise (one run)
 ├── configs/             # training.yaml (train), jhtdb.yaml (download + data paths)
 ├── data/                # Optional local data; see data/README.md
