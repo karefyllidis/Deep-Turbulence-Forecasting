@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
+from mpl_toolkits.axes_grid1 import make_axes_locatable
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
@@ -20,6 +21,16 @@ from src.config.jhtdb_paths import resolve_jhtdb_paths
 # Computed with no CLI overrides, for --help display only; the real default is
 # resolved per-run inside visualise_2d_slices() using --config/--storage.
 DEFAULT_DATA_DIR = resolve_jhtdb_paths()["slices_dir"]
+
+
+def _add_matched_colorbar(im, ax, *, label: str = None):
+    """Attach a colorbar sized to ax's actual rendered height, not a fixed shrink factor."""
+    divider = make_axes_locatable(ax)
+    cax = divider.append_axes("right", size="5%", pad=0.05)
+    cbar = plt.colorbar(im, cax=cax)
+    if label is not None:
+        cbar.set_label(label)
+    return cbar
 
 
 def load_slices(data_dir: str, component: str = None, stack: bool = False):
@@ -54,9 +65,15 @@ def visualise_2d_slices(
         # (T, H, W) -> one component
         fig, ax = plt.subplots(1, 1, figsize=(7, 6))
         frame0 = data[time_idx] if not do_animate else data[0]
-        im = ax.imshow(frame0, cmap="RdBu_r", origin="lower")
+        # Fixed, zero-centered scale over the full displayed range so white always
+        # means zero velocity and the scale doesn't drift across animation frames.
+        vmax = float(np.abs(data).max())
+        # bilinear smooths the display pixel grid for this continuous field; raw data is untouched.
+        im = ax.imshow(frame0, cmap="RdBu_r", origin="lower", vmin=-vmax, vmax=vmax, interpolation="bilinear")
         ax.set_title(f"t = {time_idx if not do_animate else 0}")
-        plt.colorbar(im, ax=ax)
+        ax.set_xlabel("x (grid index)")
+        ax.set_ylabel("y (grid index)")
+        _add_matched_colorbar(im, ax, label="velocity (code units)")
         if do_animate:
             def _update(t):
                 im.set_data(data[t])
@@ -71,11 +88,19 @@ def visualise_2d_slices(
         fig, axes = plt.subplots(1, n, figsize=(5 * n, 5), squeeze=False)
         axes = axes.ravel()
         labels = [r"$v_x$", r"$v_y$", r"$v_z$"][:n]
+        # One shared, zero-centered scale across all components/frames so panels
+        # (u vs v vs w) and animation frames stay directly comparable.
+        vmax = float(np.abs(data[..., :n]).max())
         ims = []
         for i, ax in enumerate(axes):
-            im = ax.imshow(frame0[:, :, i], cmap="RdBu_r", origin="lower")
-            ax.set_title(labels[i] if i < len(labels) else f"ch{i}")
-            plt.colorbar(im, ax=ax, shrink=0.8)
+            # bilinear smooths the display pixel grid for this continuous field; raw data is untouched.
+            im = ax.imshow(frame0[:, :, i], cmap="seismic", origin="lower", vmin=-vmax, vmax=vmax, interpolation="bilinear")
+            label = labels[i] if i < len(labels) else f"ch{i}"
+            #ax.set_title(label)
+            ax.set_xlabel("x (grid index)")
+            if i == 0:
+                ax.set_ylabel("y (grid index)")
+            _add_matched_colorbar(im, ax, label=f"{label} (m/s)")
             ims.append(im)
         if do_animate:
             def _update(t):

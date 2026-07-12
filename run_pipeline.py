@@ -12,3 +12,4 @@ subprocess.run(["python3", str(r / "scripts/download_jhtdb_data.py")], check=Tru
 subprocess.run(["python3", str(r / "scripts/extract_data_2D.py")], check=True, cwd=r)
 subprocess.run(["python3", str(r / "scripts/visualise_2d.py"), "--animate"], check=True, cwd=r)
 
+    

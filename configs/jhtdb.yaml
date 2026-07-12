@@ -18,13 +18,13 @@ external:
   slices_dir: /Volumes/LaCie/20_DEEP_TURBULENCE_DATA/data/raw/isotropic_2d
 
 # Training data collection
-dataset: isotropic1024coarse        # 1024coarse: 5028 steps (JHTDB) | 8192: 6 snapshots | 32768: 1 snapshot
+dataset: isotropic8192       # 1024coarse: 5028 steps (JHTDB) | 8192: 6 snapshots | 32768: 1 snapshot
 variable: velocity
 t0: 0
-mt: 10                         # time steps to download (max 5028 | 6 | 1 for 1024coarse | 8192 | 32768)
+mt: 6                         # time steps to download (max 5028 | 6 | 1 for 1024coarse | 8192 | 32768)
 x0: 0
 y0: 0
 z0: 0
-nx: 30
-ny: 30
+nx: 8192
+ny: 8192
 nz: 1                         # 1 = 2D slice (xy-plane)
