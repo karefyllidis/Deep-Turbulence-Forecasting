@@ -1,1 +1,1 @@
-"""Plotting helpers (optional; KNN plots live in KNNForecaster)."""
+"""Plotting helpers for turbulence forecasting (optional)."""
