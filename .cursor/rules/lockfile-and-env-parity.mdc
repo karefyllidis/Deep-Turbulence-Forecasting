@@ -1,0 +1,18 @@
+---
+description: Lockfiles and environment parity — reproducible installs across laptop, CI, and cluster.
+globs: "**/requirements*.txt,**/pyproject.toml,**/environment.yml,**/uv.lock,**/poetry.lock,Pipfile.lock"
+alwaysApply: false
+---
+
+# Lockfile and Environment Parity
+
+"If it installs" is not reproducibility.
+
+- Prefer a **lockfile** or fully pinned export for anything that produces published results.
+- Document the **install command** (pip/uv/conda/poetry) in README or CONTRIBUTING.
+- **CI and cluster** should use the same major Python and the same lock resolution path when feasible.
+- Pin **CUDA/driver-sensitive** packages explicitly; note GPU vs CPU-only installs.
+- Separate **dev** extras from production/runtime deps.
+- When bumping dependencies, state **why** and rerun the minimal verification suite.
+
+Do not hand-edit lockfiles without regenerating from the manifest tool unless you explain the exception.

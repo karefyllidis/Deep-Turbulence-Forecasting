@@ -1,0 +1,19 @@
+---
+description: Pull request descriptions — context, what changed, how tested, risks, and reviewer checklist. Use when opening or editing PRs.
+globs:
+alwaysApply: false
+---
+
+# PR Description Standards
+
+A PR description is the handoff document. Write it for a reviewer who has not seen the thread.
+
+- **Summary:** what problem this solves, in 2–4 sentences.
+- **Changes:** bullet list of substantive edits; call out API/schema/config breaks.
+- **How tested:** exact commands run and outcomes (or "not run — reason").
+- **Screenshots/plots:** only when UI or figures change.
+- **Risks / rollout:** what could break, feature flags, migration steps.
+- **Linked issues:** `Fixes #N` or `Related #N` when applicable.
+- Keep the **diff scope** aligned with the description — split unrelated work into another PR.
+
+Do not mark "ready for review" with empty testing notes or "WIP" sections left blank.

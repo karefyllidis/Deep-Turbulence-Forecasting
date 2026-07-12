@@ -1,0 +1,19 @@
+---
+description: Cluster batch job hygiene — resource requests, logs, exit codes, array jobs, and safe defaults for SLURM-style schedulers.
+globs: "**/*.slurm,**/*.sbatch,**/slurm/**,**/hpc/**"
+alwaysApply: false
+---
+
+# SLURM / Batch Job Hygiene
+
+Cluster jobs should be rerunnable and debuggable from logs alone.
+
+- Set **account/partition/QOS**, **time limit**, **memory**, and **cpus/gpus** from measured needs — not copy-paste max values without reason.
+- Use **`#SBATCH --job-name`** and **`--output`/`--error`** paths that include job id and date; never write only to `$HOME` without rotation plan.
+- **`set -euo pipefail`** (bash) or equivalent in job scripts; exit non-zero on failure.
+- Load modules / activate env **explicitly** in the script; document versions in a comment block.
+- Prefer **array jobs** for parameter sweeps with indexed env vars; cap concurrent arrays to fair-share policy.
+- Email/notifications only when useful; default to log files for routine failures.
+- Never embed secrets in batch scripts; use env vars or cluster secret mechanisms.
+
+Before scaling to 100+ jobs, run one smoke job and confirm output paths and quotas.

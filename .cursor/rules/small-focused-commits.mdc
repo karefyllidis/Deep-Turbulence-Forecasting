@@ -1,0 +1,18 @@
+---
+description: Small, focused commits and branches — one logical change per commit message; bisect-friendly history.
+globs:
+alwaysApply: false
+---
+
+# Small Focused Commits
+
+History is a debugging tool.
+
+- One **logical change** per commit when possible (fix, test, refactor, feature — not all at once).
+- **Commit message:** imperative subject ≤72 chars; body explains why, not only what.
+- Do not commit drive-by refactors unrelated to the task unless agreed.
+- Avoid giant binary dumps in code commits; use LFS, artifacts store, or data registry.
+- **Branch names:** `type/short-topic` (e.g. `fix/split-leakage`, `feat/dataset-card`).
+- Squash only when the PR story is still clear; preserve commit messages that explain non-obvious choices.
+
+If a change touches many files for one reason, say that reason in the first commit/PR line.

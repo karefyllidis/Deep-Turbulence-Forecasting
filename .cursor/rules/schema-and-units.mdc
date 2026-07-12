@@ -1,0 +1,18 @@
+---
+description: Dataset schema contracts — column meanings, units, dtypes, missing-value semantics, and stable identifiers.
+globs: "**/*.csv,**/*.parquet,**/*.json,**/data/**,**/schemas/**"
+alwaysApply: false
+---
+
+# Schema and Units
+
+Tabular and structured data must be interpretable without oral tradition.
+
+- Every column has a **name**, **dtype**, **unit** (or `dimensionless`), and **description** in a schema README, dataset card, or header comment.
+- Use **SI or project-standard units** consistently; never mix °C and K in the same column without explicit conversion notes.
+- Define **missing** semantics: NaN vs sentinel vs "not measured" vs censored.
+- Stable **primary keys** for rows (run_id, sample_id); foreign keys documented when joining tables.
+- Breaking schema changes bump a **version** field or filename suffix; keep a one-line changelog.
+- Validate on load: reject silent coercion (strings parsed as dates, ints as floats without intent).
+
+When creating new columns in code, update the schema doc in the same change.

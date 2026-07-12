@@ -1,0 +1,16 @@
+---
+description: Inspect the repository before editing. Do not assume file locations, APIs, or conventions.
+globs:
+alwaysApply: true
+---
+
+# Repo Navigation
+
+Look before you edit. Most wrong-file and wrong-API mistakes come from assuming structure.
+
+- Locate the real file/symbol (search the repo) before modifying or referencing it; don't guess paths.
+- Read the surrounding code to learn the project's actual conventions, imports, and patterns — follow them.
+- For a multi-file change, map the touched files first and how they connect.
+- Confirm a function/class exists and check its real signature before calling it.
+- Reuse existing helpers/utilities instead of duplicating; check if one already exists.
+- If the structure is unclear or the target ambiguous, ask rather than assume.

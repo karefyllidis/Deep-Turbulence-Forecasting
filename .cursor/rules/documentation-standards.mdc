@@ -1,0 +1,14 @@
+---
+description: Documentation conventions for docstrings, READMEs, and API docs.
+globs: *.md,docs/**,*.py
+alwaysApply: false
+---
+
+# Documentation Standards
+
+- **Docstrings:** public functions/classes get a docstring stating purpose, args (with units/shapes where relevant), returns, and raised exceptions. Match the project's style (Google/NumPy/reST) — don't mix.
+- **Explain why, not what.** Comments cover intent and non-obvious decisions, not a restatement of the code.
+- **READMEs:** lead with what it is and how to run it (install, minimal example). Keep setup steps actually runnable and current.
+- **Keep docs in sync.** If a change alters behavior, args, or output, update the relevant docstring/README in the same change.
+- **Examples:** prefer one correct, runnable example over prose. No example that doesn't actually run.
+- Don't document speculative or unbuilt features; describe what exists.

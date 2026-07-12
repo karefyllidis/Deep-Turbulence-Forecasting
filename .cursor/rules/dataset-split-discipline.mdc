@@ -1,0 +1,18 @@
+---
+description: Train/validation/test split discipline — no leakage, documented splits, frozen holdout for final claims.
+globs: "**/data/**,**/datasets/**,**/*split*.*,**/*train*.*"
+alwaysApply: false
+---
+
+# Dataset Split Discipline
+
+Splits are part of the scientific claim. Treat them like methods, not afterthoughts.
+
+- Document **how** each split was created (random, temporal, by facility, by molecule class, etc.) and **why** that matches the deployment question.
+- **Holdout:** one split reserved for final evaluation only; do not tune on it, peek at it for model choice, or report multiple "best" runs cherry-picked from it.
+- **Leakage:** no duplicate entities across splits (same trajectory, same experiment batch, same patient/site, same simulation seed family). Near-duplicates count.
+- Record split **manifests** (file lists or hashes), not just ratios.
+- If data grows over time, version the split definition; do not silently relabel old runs.
+- When reporting metrics, state which split each number comes from.
+
+If the user asks for "just use all data," explain the trade-off and propose a documented split anyway.

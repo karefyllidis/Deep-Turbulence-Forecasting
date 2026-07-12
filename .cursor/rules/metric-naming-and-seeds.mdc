@@ -1,0 +1,18 @@
+---
+description: Experiment tracking — consistent metric names, run IDs, seeds, config snapshots, and comparable run metadata.
+globs: "**/runs/**,**/experiments/**,**/mlruns/**,**/wandb/**,**/*config*.{yaml,yml,json,toml}"
+alwaysApply: false
+---
+
+# Metric Naming and Seeds
+
+Runs must be diffable weeks later.
+
+- **Run ID:** human-readable prefix + timestamp or hash; never overwrite prior runs in place.
+- **Metrics:** `split/metric` or `phase_metric` naming (e.g. `val/loss`, `test/r2`); same name means same definition across runs.
+- **Seeds:** record Python/NumPy/Torch/CUDA seeds and whether deterministic mode was on; note known nondeterminism.
+- **Config:** save the full config (file + git commit hash) alongside metrics, not only CLI overrides.
+- **Artifacts:** link plots/checkpoints to run ID in the log UI or README.
+- **Tags:** use tags for model family, dataset version, and hypothesis — not prose in metric names.
+
+When comparing runs, list **what changed** between them explicitly (one variable at a time when possible).

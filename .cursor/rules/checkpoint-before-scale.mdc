@@ -1,0 +1,18 @@
+---
+description: Checkpoint and resume before long or large-scale runs — save state, validate restart, then scale.
+globs: "**/*.slurm,**/*.sbatch,**/*train*.*,**/*checkpoint*.*"
+alwaysApply: false
+---
+
+# Checkpoint Before Scale
+
+Long runs fail. Design for restart before multiplying cost.
+
+- Add **checkpoints** (model weights, optimizer, RNG state, epoch/step, config hash) on a fixed interval and at graceful shutdown.
+- **Test resume** from a mid-run checkpoint on a short job before launching full-scale sweeps.
+- Write checkpoints to **scratch/work** with quota awareness; sync only artifacts you need to archive.
+- Log **checkpoint path + step** in the experiment record when reporting results.
+- For preemptible/partition queues, checkpoint frequently enough that lost time < acceptable slack.
+- Do not treat "it ran overnight once" as proof — verify the same result after `sbatch` restart from checkpoint.
+
+If checkpoints are too heavy, justify why and define the maximum acceptable re-run cost.

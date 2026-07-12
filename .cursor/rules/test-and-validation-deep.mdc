@@ -1,0 +1,19 @@
+---
+description: Deep test and validation pass. Invoke with @test-and-validation-deep for thorough coverage beyond the quick run-and-verify check.
+globs:
+alwaysApply: false
+---
+
+# Test & Validation (Deep)
+
+The always-on `run-and-verify` rule covers the quick check. Use this for a thorough pass.
+
+- **Coverage of behavior, not lines:** test the contract — typical case, boundaries, and failure cases.
+- **Edge cases:** empty/null/zero/negative/huge inputs, duplicates, unicode, ordering, concurrency, float precision, NaN/inf.
+- **Property/invariant tests** where logic is mathematical (e.g. conservation, monotonicity, round-trip encode/decode).
+- **Numerical validation (scientific code):** compare against analytical solutions or known references; check residuals/tolerances; verify units and conservation laws.
+- **Determinism:** seed randomness, freeze time, stub network/clock; tests must be repeatable.
+- **Regression:** add a test that locks in each bug fix; ensure the full suite stays green.
+- **Negative space:** assert that invalid inputs are rejected with clear errors, not silently accepted.
+
+Report exact results: what ran, what passed/failed, and any coverage gaps you chose not to fill (and why).
