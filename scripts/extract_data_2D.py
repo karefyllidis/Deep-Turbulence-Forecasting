@@ -5,55 +5,30 @@ Reads all h5py.Dataset arrays from HDF5 into memory (supports nested groups), th
 squeezes one dimension (e.g. Nz=1) to get (T, H, W) and saves u.npy, v.npy, w.npy
 for Turbulence2DSliceDataset. Use output with load_isotropic_2d_from_dir(); see data/README.md.
 
+Cached: reruns are skipped if the .npy outputs are already newer than the input .h5
+(see the mtime check below). Pass --force to re-extract anyway.
+
 Usage:
-  python scripts/extract_data.py <path/to/cutout.h5> [--out-dir data/raw/isotropic_2d]
+  python scripts/extract_data_2D.py <path/to/cutout.h5> [--out-dir data/raw/isotropic_2d] [--storage local|external]
 
 Options:
-  h5_file        Path to HDF5 from download_jhtdb_data.py or JHTDB cutout.
-  --out-dir DIR Output directory for u.npy, v.npy, w.npy (default: data/raw/isotropic_2d).
-  --slice-axis  Axis to squeeze for 2D (default 3 = z).
+  h5_file        Path to HDF5 from download_jhtdb_data.py or JHTDB cutout (default: from config's active storage).
+  --config PATH  Data collection config (default: configs/jhtdb.yaml).
+  --storage {local,external}  Override the config's storage selector (local=laptop, external=drive).
+  --out-dir DIR  Output directory for u.npy, v.npy, w.npy (default: from config's active storage).
+  --slice-axis   Axis to squeeze for 2D (default 3 = z).
+  --force        Re-extract even if outputs are already up to date.
 """
 
 import argparse
+import sys
 from pathlib import Path
 
 import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_CONFIG = REPO_ROOT / "configs" / "data_collection_jhtdb.yaml"
-
-
-def _load_data_root_from_config():
-    """Read data root from configs/data_collection_jhtdb.yaml (cutout_path as in download script)."""
-    if not DEFAULT_CONFIG.exists():
-        return None
-    try:
-        import yaml
-        with open(DEFAULT_CONFIG) as f:
-            cfg = yaml.safe_load(f) or {}
-        out = cfg.get("cutout_path") or cfg.get("out")
-        if out:
-            p = Path(out)
-            if not p.is_absolute():
-                p = REPO_ROOT / p
-            # out is e.g. .../raw/isotropic_cutout.h5 -> parent = .../raw, parent.parent = data root
-            return p.parent.parent if p.name.endswith(".h5") else p.parent
-    except Exception:
-        pass
-    return None
-
-
-def _default_paths():
-    data_root = _load_data_root_from_config()
-    if data_root is not None:
-        data_root = Path(data_root)
-        return data_root / "raw" / "isotropic_cutout.h5", data_root / "raw" / "isotropic_2d"
-    # Fallback when config missing or no cutout_path (mirror repo data/ structure)
-    fallback = Path("/Volumes/LaCie/20_DEEP_TURBULENCE_DATA/data")
-    return fallback / "raw" / "isotropic_cutout.h5", fallback / "raw" / "isotropic_2d"
-
-
-DEFAULT_H5, DEFAULT_OUT = _default_paths()
+sys.path.insert(0, str(REPO_ROOT))
+from src.config.jhtdb_paths import resolve_jhtdb_paths
 
 
 def _read_hdf5_arrays(path: Path):
@@ -147,14 +122,16 @@ def main():
         "h5_file",
         type=Path,
         nargs="?",
-        default=DEFAULT_H5,
-        help=f"Path to HDF5 file (default: {DEFAULT_H5}).",
+        default=None,
+        help="Path to HDF5 file (default: from config's active storage).",
     )
+    parser.add_argument("--config", type=Path, default=None, help="Data collection config (default: configs/jhtdb.yaml)")
+    parser.add_argument("--storage", choices=["local", "external"], default=None, help="Override config's storage selector (local=laptop, external=drive)")
     parser.add_argument(
         "--out-dir",
         type=Path,
-        default=DEFAULT_OUT,
-        help=f"Output directory (default: {DEFAULT_OUT})",
+        default=None,
+        help="Output directory (default: from config's active storage)",
     )
     parser.add_argument(
         "--slice-axis",
@@ -162,16 +139,33 @@ def main():
         default=3,
         help="Axis to squeeze for 2D (0=time, 3=z). Default 3 for (T,Nx,Ny,Nz).",
     )
+    parser.add_argument("--force", action="store_true", help="Re-extract even if outputs are already up to date")
     args = parser.parse_args()
 
-    if not args.h5_file.exists():
-        msg = f"File not found: {args.h5_file}"
-        if "path/to" in str(args.h5_file) or "your_cutout" in str(args.h5_file):
-            msg += "\nUse the real path to your JHTDB HDF5 file (e.g. data/raw/my_cutout.h5). Download a cutout from the JHTDB cutout service first."
-        raise SystemExit(msg)
+    resolved = resolve_jhtdb_paths(args.config, storage_override=args.storage)
 
-    extract_from_hdf5(args.h5_file, args.out_dir, slice_axis=args.slice_axis)
-    print("Done. Use Turbulence2DSliceDataset with data from", args.out_dir)
+    if args.h5_file is not None:
+        h5_file = args.h5_file
+    else:
+        h5_file = resolved["cutout_path"]
+
+    if args.out_dir is not None:
+        out_dir = args.out_dir
+    else:
+        out_dir = resolved["slices_dir"]
+
+    if not h5_file.exists():
+        raise SystemExit(f"File not found: {h5_file}\nRun scripts/download_jhtdb_data.py first, or pass the correct path.")
+
+    expected = [out_dir / f"{c}.npy" for c in ("u", "v", "w")]
+    if not args.force and all(p.exists() for p in expected):
+        h5_mtime = h5_file.stat().st_mtime
+        if all(p.stat().st_mtime >= h5_mtime for p in expected):
+            print(f"Outputs in {out_dir} are newer than {h5_file}; skipping extraction (pass --force to re-extract).")
+            return
+
+    extract_from_hdf5(h5_file, out_dir, slice_axis=args.slice_axis)
+    print("Done. Use Turbulence2DSliceDataset with data from", out_dir)
 
 
 if __name__ == "__main__":

@@ -12,7 +12,7 @@ class Turbulence2DSliceDataset(Dataset):
     """Dataset of 2D isotropic turbulence slices for sequence-to-step or sequence-to-sequence forecasting.
 
     Expects numpy arrays of shape (T, H, W) or (T, H, W, C) saved under a directory
-    (e.g. from scripts/extract_data.py). Builds (input_sequence, target) pairs
+    (e.g. from scripts/extract_data_2D.py). Builds (input_sequence, target) pairs
     by sliding a window over time.
 
     Attributes:

@@ -6,7 +6,7 @@ experiment:
   seed: 42
 
 data:
-  path: /Volumes/LaCie/20_DEEP_TURBULENCE_DATA/data/
+  path: data/
   sequence_length: 64
   forecast_horizon: 16
   train_ratio: 0.7

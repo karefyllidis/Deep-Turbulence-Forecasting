@@ -2,18 +2,23 @@
 """Download a 2D isotropic turbulence cutout from JHTDB via the IDIES turbulence-svc API.
 
 Fetches gridded velocity (u,v,w) over a spatial and time range, writes HDF5 for
-extract_data.py. Requires JHTDB_TOKEN in env or .env / private/.env.
+extract_data_2D.py. Requires JHTDB_TOKEN in env or .env / private/.env.
+
+Cached: reruns with unchanged dataset/variable/time-range/region skip the network
+entirely (see the params sidecar next to the output file). Pass --force to bypass.
 
 Usage:
-  python scripts/download_jhtdb_data.py [--config configs/data_collection_jhtdb.yaml] [--out PATH] [--mt N] ...
-  python scripts/extract_data.py <cutout.h5> --out-dir data/raw/isotropic_2d
+  python scripts/download_jhtdb_data.py [--config configs/jhtdb.yaml] [--storage local|external] [--out PATH] [--mt N] ...
+  python scripts/extract_data_2D.py <cutout.h5> --out-dir data/raw/isotropic_2d
 
-Defaults: options are read from configs/data_collection_jhtdb.yaml (resolved from repo root). CLI overrides.
+Defaults: options are read from configs/jhtdb.yaml (resolved from repo root). CLI overrides.
   --config PATH   Override config YAML.
+  --storage {local,external}  Override the config's storage selector (local=laptop, external=drive).
   --out PATH      Output HDF5 path.
   --dataset NAME isotropic8192 | isotropic1024coarse | isotropic32768.
   --mt, --nx, --ny, --nz  Time steps and spatial size (nz=1 for 2D slice).
   --t0, --x0, --y0, --z0  Start indices (0-based; API uses 1-based internally).
+  --force         Re-download even if a matching cached cutout already exists.
 """
 
 import argparse
@@ -23,21 +28,8 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_OUT = REPO_ROOT / "data" / "raw" / "isotropic_cutout.h5"
-DEFAULT_CONFIG = REPO_ROOT / "configs" / "data_collection_jhtdb.yaml"
-
-
-def load_config(config_path: Path) -> dict:
-    """Load data collection options from YAML. Use configs/data_collection_jhtdb.yaml or jhtdb_cutout section in main config."""
-    if not config_path or not Path(config_path).exists():
-        return {}
-    try:
-        import yaml
-    except ImportError:
-        return {}
-    with open(config_path) as f:
-        data = yaml.safe_load(f) or {}
-    return data.get("jhtdb_cutout", data) or {}
+sys.path.insert(0, str(REPO_ROOT))
+from src.config.jhtdb_paths import resolve_jhtdb_paths
 
 # Current JHTDB cutout API (dsp033.pha.jhu.edu no longer resolves)
 CUTOUT_API = "https://web.idies.jhu.edu/turbulence-svc/cutout/api/local"
@@ -166,11 +158,21 @@ def download_cutout(
     print(f"Saved cutout (T={u.shape[0]}, Nx={nx}, Ny={ny}, Nz={nz}) to {out_path}")
 
 
+def _params_signature(*, dataset, variable, t0, mt, x0, nx, y0, ny, z0, nz) -> dict:
+    """Request-determining fields; used to detect whether a cached cutout already matches."""
+    return {
+        "dataset": dataset, "variable": variable,
+        "t0": t0, "mt": mt,
+        "x0": x0, "nx": nx, "y0": y0, "ny": ny, "z0": z0, "nz": nz,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(
-        description="Download JHTDB 2D cutout (data collection). Options from configs/data_collection_jhtdb.yaml; CLI overrides."
+        description="Download JHTDB 2D cutout (data collection). Options from configs/jhtdb.yaml; CLI overrides."
     )
-    parser.add_argument("--config", type=Path, default=None, help="Data collection config (default: configs/data_collection_jhtdb.yaml)")
+    parser.add_argument("--config", type=Path, default=None, help="Data collection config (default: configs/jhtdb.yaml)")
+    parser.add_argument("--storage", choices=["local", "external"], default=None, help="Override config's storage selector (local=laptop, external=drive)")
     parser.add_argument("--out", type=Path, default=None, help="Output HDF5 path")
     parser.add_argument("--t0", type=int, default=None, help="Start time index")
     parser.add_argument("--mt", type=int, default=None, help="Number of time steps")
@@ -182,30 +184,80 @@ def main():
     parser.add_argument("--nz", type=int, default=None, help="Size in z (1 for 2D slice)")
     parser.add_argument("--dataset", type=str, default=None, help="Dataset name")
     parser.add_argument("--variable", type=str, default=None, help="Variable (e.g. velocity)")
+    parser.add_argument("--force", action="store_true", help="Re-download even if a matching cached cutout already exists")
     args = parser.parse_args()
 
-    # Load config by default (configs/data_collection_jhtdb.yaml); resolve relative paths from repo root
-    config_path = args.config or DEFAULT_CONFIG
-    config_path = Path(config_path)
-    if not config_path.is_absolute():
-        config_path = REPO_ROOT / config_path
-    cfg = load_config(config_path)
+    resolved = resolve_jhtdb_paths(args.config, storage_override=args.storage)
 
     # Apply config defaults, then CLI overrides; resolve relative paths from repo root
-    out = args.out if args.out is not None else (cfg.get("cutout_path") or cfg.get("out")) or DEFAULT_OUT
+    if args.out is not None:
+        out = args.out
+    else:
+        out = resolved["cutout_path"]
     out = Path(out)
     if not out.is_absolute():
         out = REPO_ROOT / out
-    t0 = args.t0 if args.t0 is not None else cfg.get("t0", 0)
-    mt = args.mt if args.mt is not None else cfg.get("mt", 500)
-    x0 = args.x0 if args.x0 is not None else cfg.get("x0", 0)
-    y0 = args.y0 if args.y0 is not None else cfg.get("y0", 0)
-    z0 = args.z0 if args.z0 is not None else cfg.get("z0", 0)
-    nx = args.nx if args.nx is not None else cfg.get("nx", 256)
-    ny = args.ny if args.ny is not None else cfg.get("ny", 256)
-    nz = args.nz if args.nz is not None else cfg.get("nz", 1)
-    dataset = args.dataset if args.dataset is not None else cfg.get("dataset", DATASET)
-    variable = args.variable if args.variable is not None else cfg.get("variable", VARIABLE)
+
+    if args.t0 is not None:
+        t0 = args.t0
+    else:
+        t0 = resolved.get("t0", 0)
+
+    if args.mt is not None:
+        mt = args.mt
+    else:
+        mt = resolved.get("mt", 500)
+
+    if args.x0 is not None:
+        x0 = args.x0
+    else:
+        x0 = resolved.get("x0", 0)
+
+    if args.y0 is not None:
+        y0 = args.y0
+    else:
+        y0 = resolved.get("y0", 0)
+
+    if args.z0 is not None:
+        z0 = args.z0
+    else:
+        z0 = resolved.get("z0", 0)
+
+    if args.nx is not None:
+        nx = args.nx
+    else:
+        nx = resolved.get("nx", 256)
+
+    if args.ny is not None:
+        ny = args.ny
+    else:
+        ny = resolved.get("ny", 256)
+
+    if args.nz is not None:
+        nz = args.nz
+    else:
+        nz = resolved.get("nz", 1)
+
+    if args.dataset is not None:
+        dataset = args.dataset
+    else:
+        dataset = resolved.get("dataset", DATASET)
+
+    if args.variable is not None:
+        variable = args.variable
+    else:
+        variable = resolved.get("variable", VARIABLE)
+
+    signature = _params_signature(dataset=dataset, variable=variable, t0=t0, mt=mt, x0=x0, nx=nx, y0=y0, ny=ny, z0=z0, nz=nz)
+    sidecar = Path(str(out) + ".params.json")
+    if not args.force and out.exists() and sidecar.exists():
+        try:
+            cached_signature = json.loads(sidecar.read_text())
+        except (OSError, ValueError):
+            cached_signature = None
+        if cached_signature == signature:
+            print(f"Using cached cutout at {out} (params unchanged; pass --force to re-download).")
+            return
 
     token = load_token()
     if not token:
@@ -227,7 +279,8 @@ def main():
         dataset=dataset,
         variable=variable,
     )
-    print("Next: python scripts/extract_data.py", out, "--out-dir data/raw/isotropic_2d")
+    sidecar.write_text(json.dumps(signature, indent=2, sort_keys=True))
+    print("Next: python scripts/extract_data_2D.py", out, "--out-dir data/raw/isotropic_2d")
 
 
 if __name__ == "__main__":

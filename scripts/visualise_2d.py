@@ -15,35 +15,11 @@ from matplotlib.animation import FuncAnimation
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
-CONFIG_PATH = REPO_ROOT / "configs" / "data_collection_jhtdb.yaml"
+from src.config.jhtdb_paths import resolve_jhtdb_paths
 
-
-def _default_slice_dir():
-    """Read path from configs/data_collection_jhtdb.yaml: use slices_dir if set, else derive from cutout_path."""
-    if not CONFIG_PATH.exists():
-        return Path("/Volumes/LaCie/20_DEEP_TURBULENCE_DATA/data/raw/isotropic_2d")
-    try:
-        import yaml
-        with open(CONFIG_PATH) as f:
-            cfg = yaml.safe_load(f) or {}
-        read_path = cfg.get("slices_dir") or cfg.get("in")
-        if read_path:
-            p = Path(read_path)
-            if not p.is_absolute():
-                p = REPO_ROOT / p
-            return p
-        out = cfg.get("cutout_path") or cfg.get("out")
-        if out:
-            p = Path(out)
-            if not p.is_absolute():
-                p = REPO_ROOT / p
-            return p.parent / "isotropic_2d"
-    except Exception:
-        pass
-    return Path("/Volumes/LaCie/20_DEEP_TURBULENCE_DATA/data/raw/isotropic_2d")
-
-
-DEFAULT_DATA_DIR = _default_slice_dir()
+# Computed with no CLI overrides, for --help display only; the real default is
+# resolved per-run inside visualise_2d_slices() using --config/--storage.
+DEFAULT_DATA_DIR = resolve_jhtdb_paths()["slices_dir"]
 
 
 def load_slices(data_dir: str, component: str = None, stack: bool = False):
@@ -64,10 +40,12 @@ def visualise_2d_slices(
     ncols: int = 3,
     save: str = None,
     animate: bool = False,
+    storage: str = None,
+    config_path: Path = None,
 ):
     """Plot one or more 2D slice frames. If animate=True and T>1, show animation over all time steps."""
     if data_dir is None:
-        data_dir = str(DEFAULT_DATA_DIR)
+        data_dir = str(resolve_jhtdb_paths(config_path, storage_override=storage)["slices_dir"])
     data = load_slices(data_dir, component=component, stack=(component is None and ncols != 1))
     T = data.shape[0]
     do_animate = animate and T > 1
@@ -128,6 +106,8 @@ def visualise_2d_slices(
 
 def main():
     parser = argparse.ArgumentParser(description="Visualise 2D turbulence slices from .npy directory")
+    parser.add_argument("--config", type=Path, default=None, help="Data collection config (default: configs/jhtdb.yaml)")
+    parser.add_argument("--storage", choices=["local", "external"], default=None, help="Override config's storage selector (local=laptop, external=drive)")
     parser.add_argument("--data-dir", type=str, default=None, help=f"Directory with u.npy, v.npy, w.npy (default: {DEFAULT_DATA_DIR})")
     parser.add_argument("--time", type=int, default=0, help="Time index to plot")
     parser.add_argument("--component", type=str, default=None, help="Plot one component: u | v | w")
@@ -142,6 +122,8 @@ def main():
         ncols=args.ncols,
         save=args.save,
         animate=args.animate,
+        storage=args.storage,
+        config_path=args.config,
     )
 
 
